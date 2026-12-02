@@ -2,14 +2,22 @@
 # Run a shell command line inside OPENSTEP (as root) through the guest agent.
 #   ./guest 'ls /'            ./guest put LOCAL /GUEST        ./guest get /GUEST LOCAL
 #   ./guest shell             (interactive csh; Ctrl-] disconnects)
+#   ./guest -vm NAME ...      (or OPENSTEP_VM=NAME) talk to build VM vms/NAME instead of the user's VM
 # OPENSTEP_VIRTIO_HOST: directory with agent-client.py and pty-client.py (default: host/ in this repository,
 # copies from OpenStepVirtioServices 0.1).
 cd "$(dirname "$0")"
 H="${OPENSTEP_VIRTIO_HOST:-host}"
+if [ "$1" = -vm ]; then OPENSTEP_VM=$2; shift 2; fi
+D=
+if [ -n "$OPENSTEP_VM" ]; then
+  D=vms/$OPENSTEP_VM/
+  [ -f "${D}index" ] || { echo "guest: no build VM '$OPENSTEP_VM'" >&2; exit 2; }
+  case "$1" in ping) exec python3 "$H"/agent-client.py --socket ${D}qga.sock --timeout 10 guest-ping ;; esac
+fi
 case "$1" in
-  put) exec python3 "$H"/agent-client.py --socket qga.sock upload "$2" "$3" ;;
-  get) exec python3 "$H"/agent-client.py --socket qga.sock download "$2" "$3" ;;
-  reboot|halt) exec python3 "$H"/agent-client.py --socket qga.sock shutdown "$1" ;;
-  shell) exec python3 "$H"/pty-client.py --socket pty.sock ;;
-  *) exec python3 "$H"/agent-client.py --socket qga.sock --execution-timeout "${GUEST_TIMEOUT:-300}" exec -- /bin/sh -c "$1" ;;
+  put) exec python3 "$H"/agent-client.py --socket ${D}qga.sock upload "$2" "$3" ;;
+  get) exec python3 "$H"/agent-client.py --socket ${D}qga.sock download "$2" "$3" ;;
+  reboot|halt) exec python3 "$H"/agent-client.py --socket ${D}qga.sock shutdown "$1" ;;
+  shell) exec python3 "$H"/pty-client.py --socket ${D}pty.sock ;;
+  *) exec python3 "$H"/agent-client.py --socket ${D}qga.sock --execution-timeout "${GUEST_TIMEOUT:-300}" exec -- /bin/sh -c "$1" ;;
 esac

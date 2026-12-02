@@ -1,0 +1,27 @@
+#!/bin/bash
+# vm/import [-vm NAME] TARBALL: unpack a tar (from vm/export) under / in the user's VM, as root.
+# Before it unpacks, it saves the file list and a tar of every file it would overwrite in
+# /private/vmimport/STAMP/ (files.txt, backup.tar). Restore: cd / && tar xpf .../backup.tar
+. "$(dirname "$0")/common.sh"
+if [ "$1" = -vm ]; then export OPENSTEP_VM=$2; shift 2; fi
+[ -f "$1" ] || die "usage: vm/import [-vm NAME] TARBALL"
+tar tf "$1" | grep -qE '^/|(^|/)\.\.(/|$)' && die "tar holds absolute or .. paths; refusing"
+stamp=$(date +%Y%m%d-%H%M%S); d=/private/vmimport/$stamp
+target=${OPENSTEP_VM:-user VM}
+# The user's agent takes one client at a time: retry each call on a refused connection.
+g() { local i out; for i in 1 2 3 4 5 6 7 8; do out=$(./guest "$@" 2>&1); case "$out" in *ConnectionRefused*|*"synchronization failed"*) wait1;; *) echo "$out"; return;; esac; done; echo "$out"; }
+g "mkdir /private/vmimport $d 2>/dev/null; ls -d $d" >/dev/null
+g put "$1" "$d/in.tar"
+cat > "${TMPDIR:-/tmp}/vmimport.$$.sh" <<SH
+cd / || exit 1
+tar tf $d/in.tar > $d/files.txt
+: > $d/existing.txt
+while read f; do if [ -f "/\$f" ]; then echo "\$f" >> $d/existing.txt; fi; done < $d/files.txt
+if [ -s $d/existing.txt ]; then tar cf $d/backup.tar \`cat $d/existing.txt\` || { echo BACKUP-FAILED; exit 1; }; fi
+tar xpf $d/in.tar && echo IMPORT-OK
+echo files: \`wc -l < $d/files.txt\` overwritten: \`wc -l < $d/existing.txt\`
+SH
+g put "${TMPDIR:-/tmp}/vmimport.$$.sh" "$d/import.sh"; rm -f "${TMPDIR:-/tmp}/vmimport.$$.sh"
+out=$(g "/bin/sh $d/import.sh")
+echo "$out"
+case "$out" in *IMPORT-OK*) echo "imported into $target; list: $d/files.txt; backup: $d/backup.tar (if files were overwritten)";; *) die "import failed; see $d";; esac

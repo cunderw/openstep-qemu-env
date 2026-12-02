@@ -1,0 +1,14 @@
+#!/bin/bash
+# vm/new NAME: create build VM NAME as a qcow2 overlay on the read-only base image.
+. "$(dirname "$0")/common.sh"
+[ -n "$1" ] || die "usage: vm/new NAME"
+case "$1" in *[!a-z0-9-]*) die "bad VM name '$1' (use a-z 0-9 -)";; esac
+[ -e "vms/$1" ] && die "vms/$1 exists"
+[ -x "$QROOT/bin/qemu-img" ] || die "missing $QROOT/bin/qemu-img (unpack openstep-qemu)"
+[ -f "$BASE" ] || die "missing base $BASE"
+[ -w "$BASE" ] && die "base $BASE is writable; run chmod a-w on it first"
+n=1; while cat vms/*/index 2>/dev/null | grep -qx "$n"; do n=$((n + 1)); done
+mkdir -p "vms/$1" || exit 1
+"$QROOT/bin/qemu-img" create -q -f qcow2 -b "$BASE" -F raw "vms/$1/disk.qcow2" || { rm -rf "vms/$1"; die "qemu-img failed"; }
+echo "$n" > "vms/$1/index"
+echo "created vms/$1: index $n, ssh 127.0.0.1:$((2200 + 10 * n)), telnet 127.0.0.1:$((2300 + 10 * n))"

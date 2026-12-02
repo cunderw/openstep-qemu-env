@@ -31,7 +31,8 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 |---|---|
 | `run-patched.sh` | Starts the VM on the patched QEMU: VMware SVGA display, VMTablet pointer, virtio serial, PCnet network. |
 | `run.sh` | Starts the VM on stock QEMU with the installation ISO (VGA display). |
-| `guest` | Runs commands in the guest and copies files through the virtio guest agent. |
+| `guest` | Runs commands in the guest and copies files through the virtio guest agent. `-vm NAME` selects a build VM. |
+| `vm/` | Build VM scripts: `new`, `start`, `wait`, `stop`, `list`, `export`, `import` (see "Build VMs"). |
 | `host/` | Guest agent clients `agent-client.py` and `pty-client.py` from OpenStepVirtioServices 0.1 (MIT, see `host/README.md`). |
 | `vm.py` | Screenshots and keyboard and mouse input through the QEMU monitor. |
 | `absmove.py` | Absolute pointer move and click through QMP. |
@@ -56,15 +57,18 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 
 | Variable | Default | Used by |
 |---|---|---|
-| `OPENSTEP_QEMU` | `openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64` | `run-patched.sh` |
+| `OPENSTEP_QEMU` | `openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64` | `run-patched.sh`, `vm/` |
 | `OPENSTEP_DISK` | `openstep42.img` | `run-patched.sh`, `run.sh` |
-| `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `run.sh` |
-| `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh` |
-| `OPENSTEP_CPU` | `pentium` | `run-patched.sh` |
+| `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`, `vm/start`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `vm/start`, `run.sh` |
+| `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh`, `vm/start` |
+| `OPENSTEP_CPU` | `pentium` | `run-patched.sh`, `vm/start` |
 | `OPENSTEP_VIRTIO_HOST` | `host` in this repository | `guest` |
 | `GUEST_TIMEOUT` | 300 (s) | `guest` |
 | `VMW`, `VMH` | 640, 480 | `absmove.py` (screen size) |
 | `VMSHOTS` | `shots/` | `vm.py` |
+| `OPENSTEP_BASE` | `openstep42-base.img` | `vm/new` (base image of the build VMs) |
+| `OPENSTEP_VM` | (none) | `guest` (build VM name, same as `-vm`) |
+| `OPENSTEP_DISPLAY` | `none` | `vm/start` |
 
 ## Start and stop
 
@@ -89,6 +93,58 @@ Do not run `/usr/etc/halt` or `/usr/etc/reboot` through `./guest`. They stop the
 The guest agent accepts one client at a time. Do not run two `guest` commands at the same time.
 The guest agent stops background child processes when a command ends.
 For long jobs, use the cron runner from [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles).
+
+## Build VMs
+
+Build VMs are extra QEMU VMs for long builds. Your main VM (`openstep42.img`) stays free for use and testing.
+
+### Base image
+
+- Every build VM is a qcow2 overlay on a raw base image: `openstep42-base.img`, or the file in `OPENSTEP_BASE`.
+- Make the base a stopped-VM copy of your disk, then make it read-only (`chmod a-w`). `vm/new` refuses a writable base.
+- Do not change, move or make the base writable later. A change to the base corrupts every overlay.
+- To use a newer base, create new build VMs. Do not change the path in old overlays.
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `vm/new NAME` | Creates `vms/NAME/disk.qcow2` and gives the VM an index N. |
+| `vm/start NAME` | Starts the VM headless in the background. QEMU writes `vms/NAME/pid` and `vms/NAME/qemu.log`. |
+| `vm/wait NAME [SECONDS]` | Polls every 15 s until the guest agent answers, then sets the guest clock. |
+| `vm/stop NAME` | Halts the guest through its agent, waits 30 s, then quits QEMU. |
+| `vm/list` | Shows each VM, its state, pid, ports and overlay size. |
+| `./guest -vm NAME 'cmd'` | Runs a command in the build VM. `OPENSTEP_VM=NAME ./guest ...` does the same. |
+| `vm/export NAME /PATH... > out.tar` | Makes a tar of guest paths in the build VM and writes it to stdout. |
+| `vm/import out.tar` | Unpacks the tar under `/` in the main VM, as root. `vm/import -vm NAME out.tar` uses a build VM. |
+
+Example:
+
+```
+vm/new build1 && vm/start build1 && vm/wait build1
+./guest -vm build1 'cd /usr/local/openstep-pkg && ...'
+vm/export build1 /usr/local/bin/foo /usr/local/lib/foo >| foo.tar
+vm/import foo.tar
+vm/stop build1
+```
+
+### Details
+
+- Names use only `a-z`, `0-9` and `-`.
+- VM N uses ssh port 2200+10N and telnet port 2300+10N on 127.0.0.1. `build1` uses 2210 and 2310.
+- All state of a VM is in `vms/NAME/`: disk, index, pid, log and sockets. Git ignores `vms/`.
+- The guest hardware is the same as in `run-patched.sh`. Only the host side changes: no display, no audio, other disk, sockets and ports.
+- `OPENSTEP_DISPLAY=cocoa vm/start NAME` opens a window. Use it only to debug a boot.
+- A build VM boots to the guest agent in about 30 s.
+- The machine has `acpi=off`. QEMU does not stop after a guest halt, so `vm/stop` quits QEMU itself.
+- `vm/stop` stops only the process with `-name OPENSTEP-NAME` from the pidfile. It never touches the main VM.
+- `vm/import` keeps a record in `/private/vmimport/STAMP/` in the target VM:
+  `files.txt` (all files in the tar), `existing.txt` (files it overwrote) and `backup.tar` (their old copies).
+  To undo an import, run `cd / && tar xpf /private/vmimport/STAMP/backup.tar`. New files stay; remove them with `files.txt`.
+- Guest root has umask 077. Files that a build writes can have mode 600. Check modes after an import.
+- OPENSTEP `tar` has no `-z`, and `mkdir` has no `-p`.
+- One idle build VM uses about 3 to 10% of one Mac core and 0.7 to 1.5 GB of RAM.
+- To delete a VM, run `vm/stop NAME`, then remove `vms/NAME/`.
 
 ## Tested configuration
 

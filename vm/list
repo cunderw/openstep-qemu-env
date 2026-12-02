@@ -1,0 +1,10 @@
+#!/bin/bash
+# vm/list: show build VMs, state, ports and overlay size.
+. "$(dirname "$0")/common.sh"
+printf '%-12s %-5s %-8s %-8s %-6s %-7s %s\n' NAME INDEX STATE PID SSH TELNET OVERLAY
+for d in vms/*/; do
+  [ -f "$d/index" ] || continue
+  need_name "$(basename "$d")"
+  if p=$(vm_pid); then s=running; else s=stopped; p=-; fi
+  printf '%-12s %-5s %-8s %-8s %-6s %-7s %s\n' "$NAME" "$N" "$s" "$p" "$SSH" "$TELNET" "$(du -h "$V/disk.qcow2" | awk '{print $1}')"
+done

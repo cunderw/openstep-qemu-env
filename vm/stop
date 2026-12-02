@@ -1,0 +1,19 @@
+#!/bin/bash
+# vm/stop NAME: halt the guest through its agent, then quit QEMU.
+# The machine has acpi=off, so QEMU never exits by itself after a halt.
+. "$(dirname "$0")/common.sh"
+need_name "$1"
+p=$(vm_pid) || { echo "$NAME does not run"; rm -f "$V/pid"; exit 0; }
+if agent_up; then
+  ./guest -vm "$NAME" halt >/dev/null 2>&1
+  t=0; while agent_up && [ $t -lt 120 ]; do wait1; t=$((t + 15)); done
+  wait1; wait1   # margin: the halt reached "safe to turn off" in about 17 s in a test
+else
+  echo "$NAME: agent does not answer; quitting QEMU without a guest halt" >&2
+fi
+echo quit | nc -U -w 3 "$V/qemu-monitor.sock" >/dev/null 2>&1
+for i in 1 2 3 4; do vm_pid >/dev/null || break; perl -e 'select(undef,undef,undef,5)'; done
+if vm_pid >/dev/null; then kill "$p"; perl -e 'select(undef,undef,undef,5)'; fi
+if vm_pid >/dev/null; then kill -9 "$p"; fi
+rm -f "$V/pid" "$V"/*.sock
+echo "$NAME stopped"

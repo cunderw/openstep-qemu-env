@@ -1,0 +1,12 @@
+#!/bin/bash
+# vm/wait NAME [SECONDS]: poll every 15 s until the guest agent of NAME answers (default 600 s),
+# then set the guest clock from the Mac.
+. "$(dirname "$0")/common.sh"
+need_name "$1"; limit=${2:-600}; t=0
+until agent_up; do
+  vm_pid >/dev/null || die "$NAME does not run"
+  [ "$t" -ge "$limit" ] && die "no guest agent after $limit s"
+  wait1; t=$((t + 15))
+done
+./guest -vm "$NAME" "date $(date +%y%m%d%H%M.%S)" >/dev/null
+echo "$NAME agent up after about $t s"

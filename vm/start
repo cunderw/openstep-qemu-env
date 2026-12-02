@@ -1,0 +1,29 @@
+#!/bin/bash
+# vm/start NAME: boot build VM NAME headless in the background.
+# Same guest hardware as run-patched.sh; only the host side differs (disk, sockets, ports, no display, no audio).
+# OPENSTEP_DISPLAY=cocoa shows a window (for debugging).
+. "$(dirname "$0")/common.sh"
+need_name "$1"
+p=$(vm_pid) && die "$NAME already runs (pid $p)"
+rm -f "$V"/*.sock "$V/pid"
+: > "$V/qemu.log"
+nohup "$QROOT/bin/qemu-system-i386" -L "$QROOT/share/qemu" -bios "$QROOT/share/qemu/bios-256k.bin" \
+ -name "OPENSTEP-$NAME" \
+ -machine pc,acpi=off,hpet=off,usb=off,vmport=on -accel tcg -cpu "${OPENSTEP_CPU:-pentium}" -smp 1 -m "${OPENSTEP_MEM:-512}" \
+ -drive file="$V/disk.qcow2",format=qcow2,if=ide,index=0 -boot order=c \
+ -drive file="${OPENSTEP_CD:-drivers/drivers.iso}",format=raw,if=ide,index=2,media=cdrom,readonly=on \
+ -device virtio-serial-pci-transitional,id=vserial,addr=9,max_ports=3,vectors=0 \
+ -chardev socket,id=qga,path="$V/qga.sock",server=on,wait=off \
+ -device virtserialport,bus=vserial.0,nr=1,chardev=qga,name=org.qemu.guest_agent.0 \
+ -chardev socket,id=pty,path="$V/pty.sock",server=on,wait=off \
+ -device virtserialport,bus=vserial.0,nr=2,chardev=pty,name=org.openstep.pty \
+ -vga none -device vmware-svga,vgamem_mb=32 -display "${OPENSTEP_DISPLAY:-none}" \
+ -netdev user,id=net0,hostfwd=tcp:127.0.0.1:$SSH-:22,hostfwd=tcp:127.0.0.1:$TELNET-:23 -device pcnet,netdev=net0,romfile= \
+ -audiodev none,id=audio0 -device sb16,audiodev=audio0 \
+ -monitor unix:"$V/qemu-monitor.sock",server,nowait \
+ -qmp unix:"$V/qmp.sock",server,nowait \
+ -pidfile "$V/pid" \
+ "${@:2}" >> "$V/qemu.log" 2>&1 < /dev/null &
+perl -e 'select(undef,undef,undef,3)'
+vm_pid >/dev/null || { cat "$V/qemu.log" >&2; die "QEMU for $NAME did not start"; }
+echo "$NAME started: pid $(cat "$V/pid"), ssh 127.0.0.1:$SSH, telnet 127.0.0.1:$TELNET. Boot takes about 30 s; run vm/wait $NAME."
