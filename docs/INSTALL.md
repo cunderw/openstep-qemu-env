@@ -303,8 +303,9 @@ The authors installed VMTablet first, on the VGA fallback.
 
 ## 6. Next step
 
-Provision the guest with the packages, shell setup and sshd that the other repositories provide.
-Placeholder: run `./provision` from the openstep-dev repository. This script is not written yet.
+Provision the guest with the packages, shell setup, sshd, clipboard sync and Claude Code that the other repositories provide.
+Run `./provision` from the [openstep-dev](https://github.com/cunderw/openstep-dev) repository, with the guest running.
+The openstep-dev README, section "Provision a guest (one command)", tells you how.
 
 ## Not verified, summary
 
