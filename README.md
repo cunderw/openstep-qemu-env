@@ -100,6 +100,21 @@ The guest agent accepts one client at a time. Do not run two `guest` commands at
 The guest agent stops background child processes when a command ends.
 For long jobs, use the cron runner from [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles).
 
+## SSH
+
+The guest can run OpenSSH 7.9p1, built with [openstep-pkg](https://github.com/cunderw/openstep-pkg).
+To set up the guest side, use [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) `sshd/setup.sh`.
+
+- Connect from the Mac: `ssh -p 2223 me@127.0.0.1`.
+- `run-patched.sh` forwards Mac port 2223 to guest port 22, on 127.0.0.1 only. Other computers cannot connect.
+- Use key login. sshd rejects empty passwords. Put your public key (`~/.ssh/id_rsa.pub`) into `HOME/.ssh/authorized_keys` in the guest.
+- sshd checks the modes of the home directory. Keep it at mode 755. With mode 777, sshd refuses the key ("bad ownership or modes").
+- `/etc/rc.local` starts sshd at boot after `sshd -t` passes. To start it by hand: `./guest '/usr/local/sbin/sshd'`. sshd stays alive after the agent call ends.
+- The privilege separation user and group `sshd` (uid and gid 67) are in NetInfo. Their home is `/var/empty`.
+- `SetEnv PATH=...` in `/usr/local/etc/sshd_config` sets PATH for every session. A command without a tty then finds `/usr/local/bin` and `/usr/ucb/head`.
+- sshd writes no log lines on OPENSTEP. To debug, stop sshd and run `/usr/local/sbin/sshd -d -e`. It serves one connection.
+- OPENSTEP has no `uname`. Use `hostinfo`.
+
 ## Build VMs
 
 Build VMs are extra QEMU VMs for long builds. Your main VM (`openstep42.img`) stays free for use and testing.
