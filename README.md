@@ -30,6 +30,7 @@ This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binar
 | `run-patched.sh` | Starts the VM on the patched QEMU: VMware SVGA display, VMTablet pointer, virtio serial, PCnet network. |
 | `run.sh` | Starts the VM on stock QEMU with the installation ISO (VGA display). |
 | `guest` | Runs commands in the guest and copies files through the virtio guest agent. |
+| `host/` | Guest agent clients `agent-client.py` and `pty-client.py` from OpenStepVirtioServices 0.1 (MIT, see `host/README.md`). |
 | `vm.py` | Screenshots and keyboard and mouse input through the QEMU monitor. |
 | `absmove.py` | Absolute pointer move and click through QMP. |
 | `patches/VMTablet-0.2-VGADisplay0.patch` | Patch for the VMTablet 0.2 driver (see below). |
@@ -47,9 +48,7 @@ This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binar
    cd drivers && mkdir isoroot && cp *.tar.gz isoroot/ && \
      hdiutil makehybrid -iso -joliet -default-volume-name DRIVERS -o drivers.iso isoroot
    ```
-4. Unpack `OpenStepVirtioServices-0.1` into `drivers/x/OpenStepVirtioServices-0.1/`, or set `OPENSTEP_VIRTIO_HOST`
-   to its `host/` directory. `guest` uses `agent-client.py` and `pty-client.py` from there.
-5. Install the drivers in the guest as their READMEs tell you.
+4. Install the drivers in the guest as their READMEs tell you.
 
 ## Settings
 
@@ -60,7 +59,7 @@ This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binar
 | `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `run.sh` |
 | `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh` |
 | `OPENSTEP_CPU` | `pentium` | `run-patched.sh` |
-| `OPENSTEP_VIRTIO_HOST` | `drivers/x/OpenStepVirtioServices-0.1/OpenStepVirtioServices-0.1/host` | `guest` |
+| `OPENSTEP_VIRTIO_HOST` | `host` in this repository | `guest` |
 | `GUEST_TIMEOUT` | 300 (s) | `guest` |
 | `VMW`, `VMH` | 640, 480 | `absmove.py` (screen size) |
 | `VMSHOTS` | `shots/` | `vm.py` |
@@ -118,7 +117,8 @@ The stock VMTablet 0.2 driver finds the screen size only through a device named 
 On the VGA fallback that device is `VGADisplay0`, so the stock driver dropped every event.
 `patches/VMTablet-0.2-VGADisplay0.patch` makes the driver also try `VGADisplay0`.
 
-The VMTablet 0.2 release has no licence file. This repository therefore ships only the patch, not the changed source.
+The VMTablet 0.2 release has no licence file. The openstep-drivers file `docs/licenses.md` says that VMTablet has no licence declaration
+and that no reuse licence is granted. This repository therefore ships only the patch, not the changed source.
 
 ```sh
 cd VMTablet-0.2            # from the openstep-drivers release
@@ -132,3 +132,4 @@ Then build the driver in the guest with Developer Tools: `cd VMTablet-source; ma
 ## Licence
 
 MIT for the scripts and programs in this repository. See `LICENSE`.
+The files in `host/` are MIT, Copyright (c) 2026 Virtio for OPENSTEP contributors. See `host/LICENSE-MIT.txt`.
