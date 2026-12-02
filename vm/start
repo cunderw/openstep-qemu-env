@@ -1,10 +1,12 @@
 #!/bin/bash
 # vm/start NAME: boot build VM NAME headless in the background.
 # Same guest hardware as run-patched.sh; only the host side differs (disk, sockets, ports, no display, no audio).
+# OPENSTEP_SOUND=1 plays the guest SB16 sound on the Mac (CoreAudio).
 # OPENSTEP_DISPLAY=cocoa shows a window (for debugging).
 . "$(dirname "$0")/common.sh"
 need_name "$1"
 p=$(vm_pid) && die "$NAME already runs (pid $p)"
+case "${OPENSTEP_SOUND:-0}" in 1) AUDIO=coreaudio;; *) AUDIO=none;; esac
 rm -f "$V"/*.sock "$V/pid"
 : > "$V/qemu.log"
 nohup "$QROOT/bin/qemu-system-i386" -L "$QROOT/share/qemu" -bios "$QROOT/share/qemu/bios-256k.bin" \
@@ -19,7 +21,7 @@ nohup "$QROOT/bin/qemu-system-i386" -L "$QROOT/share/qemu" -bios "$QROOT/share/q
  -device virtserialport,bus=vserial.0,nr=2,chardev=pty,name=org.openstep.pty \
  -vga none -device vmware-svga,vgamem_mb=32 -display "${OPENSTEP_DISPLAY:-none}" \
  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:$SSH-:22,hostfwd=tcp:127.0.0.1:$TELNET-:23 -device pcnet,netdev=net0,romfile= \
- -audiodev none,id=audio0 -device sb16,audiodev=audio0 \
+ -audiodev "$AUDIO",id=audio0 -device sb16,audiodev=audio0,iobase=0x220,irq=5,dma=1,dma16=5 \
  -monitor unix:"$V/qemu-monitor.sock",server,nowait \
  -qmp unix:"$V/qmp.sock",server,nowait \
  -pidfile "$V/pid" \

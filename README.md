@@ -75,6 +75,7 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 | `OPENSTEP_BASE` | `openstep42-base.img` | `vm/new` (base image of the build VMs) |
 | `OPENSTEP_VM` | (none) | `guest` (build VM name, same as `-vm`) |
 | `OPENSTEP_DISPLAY` | `none` | `vm/start` |
+| `OPENSTEP_SOUND` | `0` (no audio output) | `vm/start`. Set `1` to play the guest SB16 sound on the Mac through CoreAudio. `run-patched.sh` always uses CoreAudio. |
 
 ## Start and stop
 
