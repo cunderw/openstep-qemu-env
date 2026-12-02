@@ -10,6 +10,7 @@ Scripts that run OPENSTEP 4.2 (Intel) in QEMU on a Mac and control the guest fro
 | [openstep-xtools](https://github.com/cunderw/openstep-xtools) | Cross toolchain (clang on the Mac, assembler and linker in the guest). |
 | [openstep-claude](https://github.com/cunderw/openstep-claude) | Claude Code on OPENSTEP. |
 | [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) | bash setup and a cron job runner for the guest. |
+| [openstep-clipsync](https://github.com/cunderw/openstep-clipsync) | Shared clipboard for the Mac and the guest. |
 
 ## What you supply
 
@@ -29,7 +30,7 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 
 | Path | Content |
 |---|---|
-| `run-patched.sh` | Starts the VM on the patched QEMU: VMware SVGA display, VMTablet pointer, virtio serial, PCnet network. |
+| `run-patched.sh` | Starts the VM on the patched QEMU: VMware SVGA display, VMTablet pointer, virtio serial, PCnet network. Also starts and stops `clipsyncd`. |
 | `run.sh` | Starts the VM on stock QEMU with the installation ISO (VGA display). |
 | `guest` | Runs commands in the guest and copies files through the virtio guest agent. `-vm NAME` selects a build VM. |
 | `vm/` | Build VM scripts: `new`, `start`, `wait`, `stop`, `list`, `export`, `import` (see "Build VMs"). |
@@ -57,7 +58,10 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 
 | Variable | Default | Used by |
 |---|---|---|
-| `OPENSTEP_QEMU` | `openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64` | `run-patched.sh`, `vm/` |
+| `OPENSTEP_QEMU` | `openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64` (a release directory; for `run-patched.sh` a path to an executable file replaces the QEMU binary) | `run-patched.sh`, `vm/` |
+| `OPENSTEP_QEMU_BIN` | (none) | `run-patched.sh` (QEMU binary, for tests) |
+| `OPENSTEP_CLIPSYNC` | 1 | `run-patched.sh` (0: do not start `clipsyncd`) |
+| `OPENSTEP_CLIPSYNCD` | `clipsync/mac/clipsyncd`, else `../openstep-clipsync/mac/clipsyncd` | `run-patched.sh` |
 | `OPENSTEP_DISK` | `openstep42.img` | `run-patched.sh`, `run.sh` |
 | `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`, `vm/start`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `vm/start`, `run.sh` |
 | `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh`, `vm/start` |
@@ -73,6 +77,8 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 ## Start and stop
 
 - Start: `./run-patched.sh`. The QEMU window opens. The guest boots to the Workspace in about 90 s.
+  It also starts the clipboard sync helper and stops it when QEMU exits
+  (see [openstep-clipsync](https://github.com/cunderw/openstep-clipsync)).
 - Stop: `./guest halt`. Wait for "It's safe to turn off the computer". Then close the QEMU window.
 - Reboot: `./guest reboot`.
 
