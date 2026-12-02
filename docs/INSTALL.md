@@ -166,7 +166,7 @@ The guest agent and the PTY service run over virtio-serial.
 1. Boot the guest with `OPENSTEP_CD` unset. The CD at `/DRIVERS` holds the packages.
 2. In the root Terminal, unpack the packages into a directory that survives the session. `/tmp` is cleared at reboot:
    ```
-   mkdir -p /private/tmp/drv; cd /private/tmp/drv
+   mkdir /private/tmp/drv; cd /private/tmp/drv
    foreach f (/DRIVERS/*.gz)
    gnutar -xzf $f
    end
@@ -295,6 +295,7 @@ The authors installed VMTablet first, on the VGA fallback.
 | RAM above 512 MB | No gain. Use 512. |
 | PS2Mouse and VMTablet together | Remove PS2Mouse. |
 | Mouse capture with VMTablet | Do not capture. |
+| `mkdir -p`, `grep -q`, `cut`, `printf`, `uname` in the guest | Missing or different. `mkdir -p` makes a directory named `-p`. Use plain `mkdir`, `egrep`, `echo` and `hostinfo`. |
 | `grep` with `\|` in the guest | Silently matches nothing. Use `egrep 'a\|b'`. |
 | `/tmp` in the guest | Cleared at reboot. Use `/private/tmp` for files that must stay across a reboot. |
 | `halt` and `reboot` through `./guest` | Use `./guest halt` and `./guest reboot`. |
