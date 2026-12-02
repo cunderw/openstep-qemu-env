@@ -12,6 +12,8 @@ Scripts that run OPENSTEP 4.2 (Intel) in QEMU on a Mac and control the guest fro
 | [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) | bash setup and a cron job runner for the guest. |
 | [openstep-clipsync](https://github.com/cunderw/openstep-clipsync) | Shared clipboard for the Mac and the guest. |
 
+For the OPENSTEP install, driver setup and guest agent setup, read [docs/INSTALL.md](docs/INSTALL.md).
+
 ## What you supply
 
 This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binaries. Get them yourself:
