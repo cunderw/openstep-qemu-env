@@ -1,0 +1,134 @@
+# openstep-qemu-env
+
+Scripts that run OPENSTEP 4.2 (Intel) in QEMU on a Mac and control the guest from the Mac.
+
+## Sibling repositories
+
+| Repository | Content |
+|---|---|
+| [openstep-qemu-env](https://github.com/cunderw/openstep-qemu-env) | This repository. |
+| [openstep-xtools](https://github.com/cunderw/openstep-xtools) | Cross toolchain (clang on the Mac, assembler and linker in the guest). |
+| [openstep-claude](https://github.com/cunderw/openstep-claude) | Claude Code on OPENSTEP. |
+| [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) | bash setup and a cron job runner for the guest. |
+
+## What you supply
+
+This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binaries. Get them yourself:
+
+| Item | Source |
+|---|---|
+| OPENSTEP 4.2 installation media and a licence | Your own copy. |
+| Patched QEMU | [ostrich/openstep-qemu](https://github.com/ostrich/openstep-qemu) release (tested: 11.1.1, macOS arm64). Stock QEMU hangs on the EIDE "interrupt timeout". |
+| Guest drivers (virtio services, VMWareFB, VMTablet and others) | [ostrich/openstep-drivers](https://github.com/ostrich/openstep-drivers) release 2026.10.30. |
+| Terminal with xterm emulation, 256 colours and box drawing (optional) | [StepTTY](https://github.com/jadenekotenshi/StepTTY) 0.4.0. |
+| Unix packages (bash, OpenSSH and others) built in the guest | [turbolent/openstep-pkg](https://github.com/turbolent/openstep-pkg). |
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `run-patched.sh` | Starts the VM on the patched QEMU: VMware SVGA display, VMTablet pointer, virtio serial, PCnet network. |
+| `run.sh` | Starts the VM on stock QEMU with the installation ISO (VGA display). |
+| `guest` | Runs commands in the guest and copies files through the virtio guest agent. |
+| `vm.py` | Screenshots and keyboard and mouse input through the QEMU monitor. |
+| `absmove.py` | Absolute pointer move and click through QMP. |
+| `patches/VMTablet-0.2-VGADisplay0.patch` | Patch for the VMTablet 0.2 driver (see below). |
+| `src/` | Small C test programs for the guest compiler: `bench.c`, `memtest.c`, `tcptest.c`. |
+| `tools/ptyrun.py` | Runs a command on a 100x30 pseudo-terminal on the Mac, sends keys and prints the screen. |
+| `tools/runt.sh` | Runs a command in the guest with a time limit. |
+
+## Setup
+
+1. Put a 2 GB raw disk image with OPENSTEP 4.2 installed at `openstep42.img` in this directory, or set `OPENSTEP_DISK`.
+   The tested image was a copy of an existing installation. An installation from the media with these scripts is not tested.
+2. Unpack the openstep-qemu release into `openstep-qemu/`, or set `OPENSTEP_QEMU`.
+3. Download the driver packages (`*.pkg.I.tar.gz`) into `drivers/`. Make a CD image from them:
+   ```sh
+   cd drivers && mkdir isoroot && cp *.tar.gz isoroot/ && \
+     hdiutil makehybrid -iso -joliet -default-volume-name DRIVERS -o drivers.iso isoroot
+   ```
+4. Unpack `OpenStepVirtioServices-0.1` into `drivers/x/OpenStepVirtioServices-0.1/`, or set `OPENSTEP_VIRTIO_HOST`
+   to its `host/` directory. `guest` uses `agent-client.py` and `pty-client.py` from there.
+5. Install the drivers in the guest as their READMEs tell you.
+
+## Settings
+
+| Variable | Default | Used by |
+|---|---|---|
+| `OPENSTEP_QEMU` | `openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64` | `run-patched.sh` |
+| `OPENSTEP_DISK` | `openstep42.img` | `run-patched.sh`, `run.sh` |
+| `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `run.sh` |
+| `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh` |
+| `OPENSTEP_CPU` | `pentium` | `run-patched.sh` |
+| `OPENSTEP_VIRTIO_HOST` | `drivers/x/OpenStepVirtioServices-0.1/OpenStepVirtioServices-0.1/host` | `guest` |
+| `GUEST_TIMEOUT` | 300 (s) | `guest` |
+| `VMW`, `VMH` | 640, 480 | `absmove.py` (screen size) |
+| `VMSHOTS` | `shots/` | `vm.py` |
+
+## Start and stop
+
+- Start: `./run-patched.sh`. The QEMU window opens. The guest boots to the Workspace in about 90 s.
+- Stop: `./guest halt`. Wait for "It's safe to turn off the computer". Then close the QEMU window.
+- Reboot: `./guest reboot`.
+
+Do not run `/usr/etc/halt` or `/usr/etc/reboot` through `./guest`. They stop the console. Use the commands above.
+
+## Control from the Mac
+
+| Command | Result |
+|---|---|
+| `./guest 'cmd'` | Runs `cmd` with `/bin/sh` as root in the guest. Output up to 16 KiB. |
+| `./guest put LOCAL /GUEST` | Copies a file into the guest. Give `LOCAL` as an absolute path. |
+| `./guest get /GUEST LOCAL` | Copies a file out of the guest. Give `LOCAL` as an absolute path. |
+| `./guest shell` | Interactive root csh. Ctrl-] disconnects. |
+| `./vm.py shot NAME` | Screenshot to `shots/NAME.png`. |
+| `./vm.py type 'text\n'`, `./vm.py key alt-q` | Keyboard input. Left Alt is the Command key. |
+| `./absmove.py X Y [click\|dbl]` | Absolute pointer move and click through `qmp.sock`. |
+
+The guest agent accepts one client at a time. Do not run two `guest` commands at the same time.
+The guest agent stops background child processes when a command ends.
+For long jobs, use the cron runner from [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles).
+
+## Tested configuration
+
+- Developer Tools and DeveloperLibs installed. `cc` is NeXT cc-744.13 (gcc 2.7.2.1).
+- User Patch 4 (Y2K) installed. Set the clock from the Mac: `./guest "date $(date +%y%m%d%H%M.%S)"`.
+- RAM 512 MB. OPENSTEP uses at most 512 MB: with 768 MB or 1024 MB the kernel still reports 512 MB.
+- CPU model `pentium`. `pentium3` boots but gives no measurable speed-up, because QEMU translates every instruction in software.
+- Network: AMD PCnet driver, static 10.0.2.15/24, gateway and Mac at 10.0.2.2, DNS 10.0.2.3 (QEMU user networking).
+  Host port 127.0.0.1:2323 forwards to guest telnet (port 23). Host port 127.0.0.1:2223 forwards to guest port 22.
+- Virtio services: guest agent and PTY over virtio serial (`qga.sock`, `pty.sock`).
+
+## Display and pointer
+
+- Display: VMWareFB, 1600x1200, 32-bit colour. Change the mode in Configure (Display icon, Select...).
+- Pointer: VMTablet (absolute) only. The Mac mouse moves in and out of the QEMU window without capture.
+  Do not add PS2Mouse again: together with VMTablet it makes the pointer jump and click by itself.
+  The boot log line "initPointer: Can't find active pointer device" is expected and harmless.
+- Do not capture the mouse with Ctrl+Option+G. The PS/2 mouse data becomes corrupt at normal mouse speed.
+- VMWareFB needs `"Server Name" = "VMWareFB";` in `/usr/Devices/VMWareFB.config/Instance0.table`.
+  Without it the driver loader refuses the driver and writes no message to the log. If Configure writes the table again, add the line again.
+- Before you change drivers, copy `/usr/Devices/System.config/Instance0.table`. To roll back, copy it back and reboot.
+- Set `VMW=1600 VMH=1200` for `absmove.py` in the 1600x1200 mode.
+- The guest `grep` does not support `\|`. Use `egrep 'a|b'`.
+
+## VMTablet patch
+
+The stock VMTablet 0.2 driver finds the screen size only through a device named `Display0`.
+On the VGA fallback that device is `VGADisplay0`, so the stock driver dropped every event.
+`patches/VMTablet-0.2-VGADisplay0.patch` makes the driver also try `VGADisplay0`.
+
+The VMTablet 0.2 release has no licence file. This repository therefore ships only the patch, not the changed source.
+
+```sh
+cd VMTablet-0.2            # from the openstep-drivers release
+shasum -a 256 VMTablet-source/VMTablet.m
+# expected: 601fe89e058d39e32433dd928b64034a5cefa1c041181dcf163e77e9d822a148
+patch -p1 < /path/to/openstep-qemu-env/patches/VMTablet-0.2-VGADisplay0.patch
+```
+
+Then build the driver in the guest with Developer Tools: `cd VMTablet-source; make`.
+
+## Licence
+
+MIT for the scripts and programs in this repository. See `LICENSE`.

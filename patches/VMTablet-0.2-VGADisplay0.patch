@@ -1,0 +1,13 @@
+--- a/VMTablet-source/VMTablet.m
++++ b/VMTablet-source/VMTablet.m
+@@ -192,7 +192,9 @@
+                 if (!bounds || bounds->maxx <= bounds->minx ||
+                     bounds->maxy <= bounds->miny) {
+                     id display = nil;
+-                    if (IOGetObjectForDeviceName("Display0", &display) == IO_R_SUCCESS) {
++                    /* Local patch: the stock VGA driver registers as VGADisplay0. */
++                    if (IOGetObjectForDeviceName("Display0", &display) == IO_R_SUCCESS ||
++                        IOGetObjectForDeviceName("VGADisplay0", &display) == IO_R_SUCCESS) {
+                         IODisplayInfo *info = [(IODisplay *)display displayInfo];
+                         if (info && info->width > 0 && info->width < 32768 &&
+                             info->height > 0 && info->height < 32768) {

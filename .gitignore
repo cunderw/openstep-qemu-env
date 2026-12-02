@@ -1,0 +1,17 @@
+# Disk images, ISOs, floppies, ROMs and QEMU binaries: never commit.
+*.img
+*.iso
+*.dmg
+*.BIN
+*.bin
+*.tar.gz
+*.tar.Z
+/openstep-qemu/
+/drivers/
+/apps/
+# Runtime sockets and screenshots (screenshots can show secrets).
+*.sock
+/shots/
+*.ppm
+*.png
+.DS_Store

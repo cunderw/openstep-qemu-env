@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run a shell command line inside OPENSTEP (as root) through the guest agent.
+#   ./guest 'ls /'            ./guest put LOCAL /GUEST        ./guest get /GUEST LOCAL
+#   ./guest shell             (interactive csh; Ctrl-] disconnects)
+# OPENSTEP_VIRTIO_HOST: the host/ directory of the OpenStepVirtioServices 0.1 release
+# (agent-client.py, pty-client.py).
+cd "$(dirname "$0")"
+H="${OPENSTEP_VIRTIO_HOST:-drivers/x/OpenStepVirtioServices-0.1/OpenStepVirtioServices-0.1/host}"
+case "$1" in
+  put) exec python3 "$H"/agent-client.py --socket qga.sock upload "$2" "$3" ;;
+  get) exec python3 "$H"/agent-client.py --socket qga.sock download "$2" "$3" ;;
+  reboot|halt) exec python3 "$H"/agent-client.py --socket qga.sock shutdown "$1" ;;
+  shell) exec python3 "$H"/pty-client.py --socket pty.sock ;;
+  *) exec python3 "$H"/agent-client.py --socket qga.sock --execution-timeout "${GUEST_TIMEOUT:-300}" exec -- /bin/sh -c "$1" ;;
+esac
