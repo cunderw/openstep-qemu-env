@@ -23,6 +23,8 @@ This repository contains no disk images, ISOs, floppy images, ROMs or QEMU binar
 | Terminal with xterm emulation, 256 colours and box drawing (optional) | [StepTTY](https://github.com/jadenekotenshi/StepTTY) 0.4.0. |
 | Unix packages (bash, OpenSSH and others) built in the guest | [turbolent/openstep-pkg](https://github.com/turbolent/openstep-pkg). |
 
+Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
+
 ## Layout
 
 | Path | Content |
