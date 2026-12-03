@@ -140,6 +140,7 @@ Build VMs are extra QEMU VMs for long builds. Your main VM (`openstep42.img`) st
 | `vm/stop NAME` | Halts the guest through its agent, waits 30 s, then quits QEMU. |
 | `vm/list` | Shows each VM, its state, pid, ports and overlay size. |
 | `./guest -vm NAME 'cmd'` | Runs a command in the build VM. `OPENSTEP_VM=NAME ./guest ...` does the same. |
+| `./vm.py -vm NAME shot\|type\|key ...` | Takes a screenshot or sends keys to the build VM through its `qemu-monitor.sock`. |
 | `vm/export NAME /PATH... > out.tar` | Makes a tar of guest paths in the build VM and writes it to stdout. |
 | `vm/import out.tar` | Unpacks the tar under `/` in the main VM, as root. `vm/import -vm NAME out.tar` uses a build VM. |
 
@@ -161,6 +162,9 @@ vm/stop build1
 - The guest hardware is the same as in `run-patched.sh`. Only the host side changes: no display, no audio, other disk, sockets and ports.
 - `OPENSTEP_DISPLAY=cocoa vm/start NAME` opens a window. Use it only to debug a boot.
 - A build VM boots to the guest agent in about 30 s.
+- A build VM logs in the desktop user `me` (Workspace runs), also with `-display none`. `vm.py -vm NAME shot` works.
+- Keys from `vm.py -vm NAME key` reach an app only after one mouse click in its window, also when its window shows as the key window.
+- `openstep42-base.img` (2026-12-02) has no `vim`, `less`, `nano`, `top` or `ncurses`, and its `/etc/termcap` has no `xterm-256color` entry.
 - The machine has `acpi=off`. QEMU does not stop after a guest halt, so `vm/stop` quits QEMU itself.
 - `vm/stop` stops only the process with `-name OPENSTEP-NAME` from the pidfile. It never touches the main VM.
 - `vm/import` keeps a record in `/private/vmimport/STAMP/` in the target VM:
