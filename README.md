@@ -65,6 +65,7 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 | `OPENSTEP_CLIPSYNC` | 1 | `run-patched.sh` (0: do not start `clipsyncd`) |
 | `OPENSTEP_CLIPSYNCD` | `clipsync/mac/clipsyncd`, else `../openstep-clipsync/mac/clipsyncd` | `run-patched.sh` |
 | `OPENSTEP_DISK` | `openstep42.img` | `run-patched.sh`, `run.sh` |
+| `OPENSTEP_DISK2` | `openstep42-data.img` | `run-patched.sh` (second raw disk on IDE index 1, guest `hd1`; attached only if the file exists. Keep each OPENSTEP file system under 2 GiB.) |
 | `OPENSTEP_CD` | `drivers/drivers.iso` (`run-patched.sh`, `vm/start`), `../Openstep-4.2-Intel-Developer.iso` (`run.sh`) | `run-patched.sh`, `vm/start`, `run.sh` |
 | `OPENSTEP_MEM` | 512 (MB) | `run-patched.sh`, `vm/start` |
 | `OPENSTEP_CPU` | `pentium` | `run-patched.sh`, `vm/start` |

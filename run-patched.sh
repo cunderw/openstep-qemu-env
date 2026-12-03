@@ -8,6 +8,7 @@
 # OPENSTEP_QEMU: unpacked ostrich/openstep-qemu release directory. A path to an executable file
 #   instead replaces the QEMU binary (for tests), as does OPENSTEP_QEMU_BIN.
 # OPENSTEP_DISK: disk image (default: openstep42.img).
+# OPENSTEP_DISK2: second disk on IDE index 1 (default: openstep42-data.img; attached only if the file exists).
 cd "$(dirname "$0")"
 root=openstep-qemu/openstep-qemu-11.1.1-44cbe18-macos-arm64
 qemu=
@@ -29,6 +30,10 @@ if [ "${OPENSTEP_CLIPSYNC:-1}" != 0 ] && [ -x "$clip_bin" ] && [ -f "$clip_token
         clip_pid=$!
     fi
 fi
+
+# Second disk (primary slave). The guest sees it as hd1.
+disk2=${OPENSTEP_DISK2:-openstep42-data.img}
+[ -f "$disk2" ] && set -- -drive "file=$disk2,format=raw,if=ide,index=1" "$@"
 
 qemu_pid=
 cleanup() {
