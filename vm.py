@@ -10,6 +10,7 @@ Usage:
   vm.py move DX DY                relative mouse move
   vm.py click [left|right] [N]    click N times
   vm.py raw 'hmp command'
+  vm.py -vm NAME CMD ...          use build VM vms/NAME (its qemu-monitor.sock) instead of the user's VM
 """
 import os, socket, subprocess, sys, time
 
@@ -58,6 +59,15 @@ def keyname(ch):
 
 
 def main(argv):
+    global SOCK
+    if len(argv) > 2 and argv[1] == "-vm":
+        d = os.path.join(HERE, "vms", argv[2])
+        if not os.path.isfile(os.path.join(d, "index")):
+            sys.exit(f"vm.py: no build VM '{argv[2]}'")
+        SOCK = os.path.join(d, "qemu-monitor.sock")
+        argv = argv[:1] + argv[3:]
+    if len(argv) < 2:
+        sys.exit(__doc__)
     cmd, args = argv[1], argv[2:]
     if cmd == "shot":
         os.makedirs(SHOTS, exist_ok=True)
