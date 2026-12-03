@@ -163,7 +163,7 @@ vm/stop build1
 - `OPENSTEP_DISPLAY=cocoa vm/start NAME` opens a window. Use it only to debug a boot.
 - A build VM boots to the guest agent in about 30 s.
 - A build VM logs in the desktop user `me` (Workspace runs), also with `-display none`. `vm.py -vm NAME shot` works.
-- Keys from `vm.py -vm NAME key` reach an app only after one mouse click in its window, also when its window shows as the key window.
+- An app started with `nxlaunch` drew its window as the key window, but keys from `vm.py -vm NAME key` reached it only after a mouse click in the window (seen on 2026-12-03). Check that a test key arrives before a key test.
 - `openstep42-base.img` (2026-12-02) has no `vim`, `less`, `nano`, `top` or `ncurses`, and its `/etc/termcap` has no `xterm-256color` entry.
 - The machine has `acpi=off`. QEMU does not stop after a guest halt, so `vm/stop` quits QEMU itself.
 - `vm/stop` stops only the process with `-name OPENSTEP-NAME` from the pidfile. It never touches the main VM.
