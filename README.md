@@ -43,6 +43,8 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 | `src/` | Small C test programs for the guest compiler: `bench.c`, `memtest.c`, `tcptest.c`. |
 | `tools/ptyrun.py` | Runs a command on a 100x30 pseudo-terminal on the Mac, sends keys and prints the screen. |
 | `tools/runt.sh` | Runs a command in the guest with a time limit. |
+| `tools/mouse.py` | Mouse moves, clicks and drags in the user VM (`-`) or a build VM, through QMP. |
+| `tools/delwin.c` | Guest X client: sends WM_DELETE_WINDOW to one window, as a window manager close does. |
 
 ## Setup
 
