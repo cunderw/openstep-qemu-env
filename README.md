@@ -40,10 +40,14 @@ Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
 | `vm.py` | Screenshots and keyboard and mouse input through the QEMU monitor. |
 | `absmove.py` | Absolute pointer move and click through QMP. |
 | `patches/VMTablet-0.2-VGADisplay0.patch` | Patch for the VMTablet 0.2 driver (see below). |
+| `patches/VMWareFB-0.1-direct-refresh.patch` | Patch for the VMWareFB 0.1 WindowServer adapter (see below). |
 | `src/` | Small C test programs for the guest compiler: `bench.c`, `memtest.c`, `tcptest.c`. |
 | `tools/ptyrun.py` | Runs a command on a 100x30 pseudo-terminal on the Mac, sends keys and prints the screen. |
 | `tools/runt.sh` | Runs a command in the guest with a time limit. |
 | `tools/mouse.py` | Mouse moves, clicks and drags in the user VM (`-`) or a build VM, through QMP. |
+| `tools/mousebench.py`, `tools/cursorlag.py` | Pointer test runs; `cursorlag.py` measures how late a painted pointer appears (with `WIN=`, in the QEMU window). |
+| `tools/qshot.py` | QMP screendump of the user VM or a build VM. |
+| `tools/csample.m`, `tools/vmwarefb-refresh.m` | Guest programs: log the VMWareFB cursor counters; show or set the VMWareFB refresh policy. |
 | `tools/delwin.c` | Guest X client: sends WM_DELETE_WINDOW to one window, as a window manager close does. |
 
 ## Setup
@@ -217,6 +221,27 @@ patch -p1 < /path/to/openstep-qemu-env/patches/VMTablet-0.2-VGADisplay0.patch
 ```
 
 Then build the driver in the guest with Developer Tools: `cd VMTablet-source; make`.
+
+## VMWareFB patch
+
+Cub'X-Window draws into the framebuffer directly (libInterceptor, NXDirectBitmap). These writes do not pass
+through the WindowServer adapter, so VMWareFB reports no damage for them. The QEMU window then shows X drawing,
+and the X pointer, only at the safety full update every 800 ms.
+`patches/VMWareFB-0.1-direct-refresh.patch` hooks `MPDeviceAccessTokens` in the adapter. This driver call
+occurs when a client gets direct framebuffer access. From that call until the next boot, the adapter asks the
+kernel driver for a full update every 33 ms (the same as `vmwarefb-refresh 33 full`).
+
+```sh
+cd VMWareFB-0.1            # from the openstep-drivers release
+shasum -a 256 VMWareFB-source/psdriver/VMWareFB_psdrvr.c
+# expected: c627e22f54862878b7046beb7e41179d86796dfe961f9a453fe68c7b6797c9b1
+patch -p1 < /path/to/openstep-qemu-env/patches/VMWareFB-0.1-direct-refresh.patch
+```
+
+Then build in the guest: `cd VMWareFB-source; make VMWareFB_psdrvr`. Install only the adapter
+(`/usr/lib/NextStep/Displays/VMWareFB_psdrvr`), and keep a copy of the old file. Restart the computer:
+the WindowServer loads the adapter at start. Do not reinstall the full VMWareFB package for this, because
+it also replaces `Instance0.table`.
 
 ## Licence
 

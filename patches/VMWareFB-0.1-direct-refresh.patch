@@ -1,0 +1,42 @@
+--- a/VMWareFB-source/psdriver/VMWareFB_psdrvr.c
++++ b/VMWareFB-source/psdriver/VMWareFB_psdrvr.c
+@@ -19,6 +19,7 @@
+ extern void MPShieldCursor(void *,void *);
+ extern void MPUnshieldCursor(void *);
+ extern int MPSetCursor(void *,void *,unsigned,unsigned,void *);
++extern int MPDeviceAccessTokens();
+ extern void SysHideCursor(void *);
+ extern void SysShowCursor(void *);
+ extern void ev_lock(void *);
+@@ -360,6 +361,23 @@
+         return result;
+     }
+ }
++/* A client that asks for device access tokens (libInterceptor's NXDirectBitmap,
++ * used by Cub'X-Window) writes into the framebuffer directly. Those writes never
++ * pass through composite or mark, so they report no damage, and QEMU would show
++ * them only at the safety full update (50 ticks). From the first such request,
++ * ask the kernel driver for a full update every DIRECT_REFRESH_MS ms.
++ * The setting lasts until the next boot. */
++#define DIRECT_REFRESH_MS 33
++static int deviceAccessTokens(void *a,void *b,void *c,void *d,void *e,void *f)
++{
++    int result=MPDeviceAccessTokens(a,b,c,d,e,f);
++    if(ready) {
++        int values[2];
++        values[0]=DIRECT_REFRESH_MS;values[1]=0;
++        _IOSetIntValues(master,display,"VMWareRefreshConfig",values,2);
++    }
++    return result;
++}
+ int Start(void *driver)
+ {
+     unsigned i;
+@@ -383,6 +401,7 @@
+     if(original[16]==(void *)MPRevealCursor) functions[16]=(void *)revealCursor;
+     if(original[17]==(void *)MPShieldCursor) functions[17]=(void *)shieldCursor;
+     if(original[18]==(void *)MPUnshieldCursor) functions[18]=(void *)unshieldCursor;
++    if(original[21]==(void *)MPDeviceAccessTokens) functions[21]=(void *)deviceAccessTokens;
+     ((void ***)driver)[3]=functions;
+     if(traceFile()) os_fprintf(traceFile(),"VMWarePS: attached generic display composite adapter\n");
+     return result;
